@@ -17,10 +17,22 @@
 package org.keycloak.admin.client;
 
 import java.net.URI;
+import java.net.URISyntaxException;
 import java.util.Iterator;
+import java.util.Map;
+import java.util.Objects;
 import java.util.ServiceLoader;
+import java.util.concurrent.CompletableFuture;
+import java.util.function.Supplier;
 import javax.net.ssl.SSLContext;
 
+import com.microsoft.kiota.Compatibility;
+import com.microsoft.kiota.RequestAdapter;
+import com.microsoft.kiota.RequestInformation;
+import com.microsoft.kiota.authentication.AuthenticationProvider;
+import com.microsoft.kiota.http.OkHttpRequestAdapter;
+import jakarta.annotation.Nonnull;
+import jakarta.annotation.Nullable;
 import jakarta.ws.rs.client.Client;
 import jakarta.ws.rs.client.ClientRequestFilter;
 import jakarta.ws.rs.client.WebTarget;
@@ -32,6 +44,8 @@ import org.keycloak.admin.client.resource.RealmsResource;
 import org.keycloak.admin.client.resource.ServerInfoResource;
 import org.keycloak.admin.client.spi.ResteasyClientProvider;
 import org.keycloak.admin.client.token.TokenManager;
+import org.keycloak.robin.ApiClient;
+import org.keycloak.robin.admin.AdminRequestBuilder;
 
 import static org.keycloak.OAuth2Constants.PASSWORD;
 
@@ -239,5 +253,52 @@ public class Keycloak implements AutoCloseable {
      */
     public boolean isClosed() {
         return closed;
+    }
+
+    public Clients clients(String realmName) {
+        return new Clients(this, realmName);
+    }
+
+    public AdminRequestBuilder admin() {
+
+        AuthenticationProvider authProvider = new KeycloakTokenManagerAuthProvider(this.tokenManager().getAccessTokenString());
+        RequestAdapter adapter = new OkHttpRequestAdapter(authProvider);
+        adapter.setBaseUrl(this.config.getServerUrl());
+
+        ApiClient apiClient = new ApiClient(adapter);
+
+        return apiClient.admin();
+    }
+
+    class KeycloakTokenManagerAuthProvider implements AuthenticationProvider {
+        private String accessToken = "";
+
+        public KeycloakTokenManagerAuthProvider(String accessToken) {
+            this.accessToken = Objects.requireNonNull(accessToken);
+        }
+
+        // copied from com.microsoft.kiota.authentication.BaseBearerTokenAuthenticationProvider,
+        // maybe extend it and overwrite the accessTokenProvider or implement the necessary methods in the TokenManager
+        public void authenticateRequest(@Nonnull final RequestInformation request, @Nullable final Map<String, Object> additionalAuthenticationContext) {
+            Objects.requireNonNull(request);
+            if (request.headers.containsKey("Authorization") && additionalAuthenticationContext != null && additionalAuthenticationContext.containsKey("claims")) {
+                request.headers.remove("Authorization");
+            }
+
+            if (!request.headers.containsKey("Authorization")) {
+                URI targetUri;
+                try {
+                    targetUri = request.getUri();
+                } catch (URISyntaxException e) {
+                    throw new RuntimeException("Malformed URI.", e);
+                }
+
+                String accessToken = this.accessToken;
+                if (!Compatibility.isBlank(accessToken)) {
+                    request.headers.add("Authorization", "Bearer " + accessToken);
+                }
+            }
+
+        }
     }
 }

@@ -120,6 +120,7 @@
 
     <modules>
         <module>client-common-synced</module>
+        <module>admin-openapi</module>
         <module>admin-client</module>
         <module>authz-client</module>
         <module>policy-enforcer</module>
