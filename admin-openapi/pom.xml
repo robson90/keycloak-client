@@ -51,7 +51,9 @@
           </execution>
         </executions>
         <configuration>
-          <file>src/main/resources/openapi.yaml</file>
+          <file>src/main/resources/openapi-pr-46180-my-changes.yaml</file>
+<!--          <file>src/main/resources/openapi-pr-46180.yaml</file>-->
+<!--          <file>src/main/resources/main-openapi.yml</file>-->
           <kiotaVersion>1.30.0</kiotaVersion>
           <namespace>org.keycloak.robin</namespace>
           <serializers>io.kiota.serialization.json.JsonSerializationWriterFactory</serializers>

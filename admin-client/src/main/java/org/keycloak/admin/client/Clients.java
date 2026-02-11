@@ -5,7 +5,7 @@ import jakarta.ws.rs.core.Response;
 import org.keycloak.admin.client.resource.ClientResource;
 import org.keycloak.admin.client.resource.ClientsResource;
 import org.keycloak.representations.idm.ClientRepresentation;
-import org.keycloak.robin.admin.api.v2.realms.item.clients.ClientsRequestBuilder;
+import org.keycloak.robin.admin.api.item.clients.item.WithVersionItemRequestBuilder;
 
 import java.util.List;
 
@@ -63,8 +63,8 @@ public class Clients {
 
   // delegate to v2 Clients API
 
-  public ClientsRequestBuilder v2() {
-
-    return keycloak.admin().api().v2().realms().byName(realmName).clients();
+  public WithVersionItemRequestBuilder v2() {
+    return keycloak.admin().api().byRealmName(realmName).clients().byVersion("2");
+//    return keycloak.admin().api().v2().realms().byName(realmName).clients();
   }
 }
